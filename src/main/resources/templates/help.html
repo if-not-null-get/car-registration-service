@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Help</title></head><body>
+<h2>Help</h2>
+<p>Run: <code>gradle bootRun</code> (or build jar and run with java -jar)</p>
+<p>API endpoints:</p>
+<ul>
+  <li>POST /account { "accountId": "user@mail.com" }</li>
+  <li>POST /register (Header Authorization=accountId) { "registrationCode": "555K487", "validUntil": "2024-11-18" }</li>
+  <li>GET /registration/{registrationCode}</li>
+  <li>GET /statistics/{accountId} (Header Authorization=accountId)</li>
+</ul>
+<p>Notes: simple header-based auth (Authorization header carries accountId). H2 console at /h2-console</p>
+</body></html>

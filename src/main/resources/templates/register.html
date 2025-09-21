@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <title>Registracija vozila</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 2rem; }
+        input, button { margin: 0.5rem 0; padding: 0.5rem; }
+        #out, #checkOut { margin-top: 1rem; padding: 1rem; border: 1px solid #ccc; display: none; }
+        #out.success, #checkOut.success { border-color: green; color: green; }
+        #out.error, #checkOut.error { border-color: red; color: red; }
+    </style>
+</head>
+<body>
+
+<h1>Registracija vozila</h1>
+
+<h2>Registracija</h2>
+<form id="regForm">
+    <label>Authorization (accountId):</label><br>
+    <input type="email" id="accountId" required><br>
+    <label>Registration code:</label><br>
+    <input type="text" id="registrationCode" required><br>
+    <label>Valid until (YYYY-MM-DD):</label><br>
+    <input type="date" id="validUntil" required><br>
+    <button type="submit">Register</button>
+</form>
+<div id="out"></div>
+
+<h2>Provjera registracije</h2>
+<label>Registration code:</label><br>
+<input type="text" id="checkCode">
+<button id="checkBtn">Check</button>
+<div id="checkOut"></div>
+
+<script>
+    const regForm = document.getElementById('regForm');
+    const outDiv = document.getElementById('out');
+    const checkBtn = document.getElementById('checkBtn');
+    const checkDiv = document.getElementById('checkOut');
+
+    regForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const accountId = document.getElementById('accountId').value;
+        const registrationCode = document.getElementById('registrationCode').value;
+        const validUntil = document.getElementById('validUntil').value;
+
+        try {
+            const res = await fetch('/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': accountId
+                },
+                body: JSON.stringify({ registrationCode, validUntil })
+            });
+            const data = await res.json();
+
+            outDiv.style.display = 'block';
+            if (data.success) {
+                outDiv.className = 'success';
+                outDiv.innerHTML = `
+                    <strong>Uspjeh!</strong><br>
+                    Vozilo je uspješno registrirano.<br>
+                    <button onclick="window.location.href='/'">Back</button>
+                `;
+            } else {
+                outDiv.className = 'error';
+                outDiv.innerHTML = `
+                    <strong>Greška!</strong><br>
+                    ${data.description}<br>
+                    <button onclick="window.location.reload()">Pokušaj ponovo</button>
+                `;
+            }
+        } catch (err) {
+            outDiv.className = 'error';
+            outDiv.innerHTML = `<strong>Greška!</strong><br>Server nije dostupan.`;
+        }
+    });
+
+    checkBtn.addEventListener('click', async () => {
+        const code = document.getElementById('checkCode').value;
+        try {
+            const res = await fetch('/registration/' + encodeURIComponent(code));
+            const data = await res.json();
+
+            checkDiv.style.display = 'block';
+            if (data.valid) {
+                checkDiv.className = 'success';
+                checkDiv.innerHTML = `<strong>Uspjeh!</strong><br>Registracija važi do: ${data.validUntil}`;
+            } else {
+                checkDiv.className = 'error';
+                checkDiv.innerHTML = `<strong>Greška!</strong><br>${data.message}`;
+            }
+
+        } catch (err) {
+            checkDiv.className = 'error';
+            checkDiv.style.display = 'block';
+            checkDiv.innerHTML = `<strong>Greška!</strong><br>Server nije dostupan.`;
+        }
+    });
+</script>
+
+</body>
+</html>
