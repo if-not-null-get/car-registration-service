@@ -1,11 +1,10 @@
 package com.example.demo.controller;
 
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
-public class GuiController {
+public class MvcController {
     @GetMapping("/")
     public String index() { return "index"; }
 
@@ -17,4 +16,7 @@ public class GuiController {
 
     @GetMapping("/register")
     public String registerForm() { return "register"; }
+
+    @GetMapping("/statistics")
+    public String statisticsForm() { return "statistics"; }
 }

@@ -1,13 +1,187 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Help</title></head><body>
-<h2>Help</h2>
-<p>Run: <code>gradle bootRun</code> (or build jar and run with java -jar)</p>
-<p>API endpoints:</p>
-<ul>
-  <li>POST /account { "accountId": "user@mail.com" }</li>
-  <li>POST /register (Header Authorization=accountId) { "registrationCode": "555K487", "validUntil": "2024-11-18" }</li>
-  <li>GET /registration/{registrationCode}</li>
-  <li>GET /statistics/{accountId} (Header Authorization=accountId)</li>
-</ul>
-<p>Notes: simple header-based auth (Authorization header carries accountId). H2 console at /h2-console</p>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Car Registration Demo — Help</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.5; padding: 24px; color: #111; background: #f7f9fb; }
+    h1, h2 { color: #0b3d91; }
+    pre { background: #fff; border: 1px solid #e1e4ea; padding: 12px; overflow: auto; }
+    code { background:#eef2fb; padding:2px 6px; border-radius:4px; }
+    .box { background:#fff; border:1px solid #e1e4ea; padding:16px; margin:12px 0; border-radius:6px; }
+    .muted { color:#666; font-size:0.95em; }
+    a.button { display:inline-block; margin-top:8px; padding:8px 12px; background:#0b63d6; color:#fff; text-decoration:none; border-radius:6px; }
+  </style>
+</head>
+<body>
+<h1>Car Registration Demo — Help</h1>
+<p class="muted">This page explains how to run the app, how the front and back connect, and how to use the API and UI.</p>
+
+<h2>What this project is</h2>
+<div class="box">
+  <p>Small Spring Boot demo application that manages accounts and car registrations. Data is stored in an embedded H2 DB. The application exposes JSON REST endpoints and also serves simple HTML pages (templates) for manual testing.</p>
+</div>
+
+<h2>Frontend</h2>
+<div class="box">
+  <p><strong>Server-side template engine:</strong> <code>Thymeleaf</code> (spring-boot-starter-thymeleaf).</p>
+  <p>Templates are located at: <code>src/main/resources/templates/</code>. Static assets (css/js/images) go into <code>src/main/resources/static/</code>.</p>
+</div>
+
+<h2>Requirements & run</h2>
+<div class="box">
+  <ul>
+    <li><strong>Java 21</strong> (JDK must be installed and JAVA_HOME set)</li>
+    <li>Use the Gradle wrapper (recommended): <code>./gradlew bootRun</code></li>
+  </ul>
+  <p class="muted">Alternative: <code>gradle bootRun</code> if you have Gradle installed. Build jar: <code>./gradlew bootJar</code> then <code>java -jar build/libs/car-registration-demo-0.0.1-SNAPSHOT.jar</code></p>
+</div>
+
+<h2>GUI pages (Thymeleaf templates)</h2>
+<div class="box">
+  <ul>
+    <li><a href="/" target="_self">/</a> — index page with links</li>
+    <li><a href="/account" target="_self">/account</a> — create account (Thymeleaf template + JS)</li>
+    <li><a href="/register" target="_self">/register</a> — register car & check registration (single Thymeleaf page + JS)</li>
+    <li><a href="/help" target="_self">/help</a> — this page</li>
+    <li><a href="/h2-console" target="_blank">/h2-console</a> — H2 console (debug)</li>
+  </ul>
+  <p class="muted">Pages are served from <code>src/main/resources/templates</code>. The HTML uses vanilla JavaScript (<code>fetch()</code>) to call the REST API and then updates the DOM with a human-friendly message.</p>
+</div>
+
+<h2>REST API (endpoints)</h2>
+
+<h3>1) Create account</h3>
+<div class="box">
+  <p><strong>POST</strong> <code>/account</code></p>
+  <p>Request body (JSON):</p>
+  <pre>{
+  "accountId": "user@example.com"
+}</pre>
+  <p>Example success response:</p>
+  <pre>{
+  "success": true,
+  "description": "Vaš račun je uspješno otvoren",
+  "password": "A1b2C3d4"
+}</pre>
+  <p class="muted">The UI displays the generated password so the user can copy it. In production this would be handled differently (email/reset flow).</p>
+</div>
+
+<h3>2) Register car</h3>
+<div class="box">
+  <p><strong>POST</strong> <code>/register</code></p>
+  <p>Headers: <code>Authorization: &lt;accountId&gt;</code></p>
+  <p>Request body (JSON):</p>
+  <pre>{
+  "registrationCode": "ABC123",
+  "validUntil": "2025-12-31"
+}</pre>
+  <p>Example response:</p>
+  <pre>{
+  "success": true,
+  "description": "Automobil je uspješno registrovan."
+}</pre>
+  <p class="muted">If registrationCode already exists API returns an error JSON and an appropriate 4xx status.</p>
+</div>
+
+<h3>3) Check registration</h3>
+<div class="box">
+  <p><strong>GET</strong> <code>/registration/{registrationCode}</code></p>
+  <p>Example:</p>
+  <pre>curl http://localhost:8080/registration/ABC123</pre>
+  <p>Responses (recommended format used by the app):</p>
+  <pre>// registration found and valid
+{
+  "valid": true,
+  "validUntil": "2025-12-31",
+  "message": "Vaša registracija je validna"
+}
+
+// registration found but expired
+{
+  "valid": false,
+  "validUntil": "2023-05-01",
+  "message": "Vaša registracija je istekla."
+}
+
+// not found
+HTTP 404 Not Found
+</pre>
+  <p class="muted">The UI checks <code>data.valid</code> (boolean) to decide success/error. The endpoint returns 404 when code is absent.</p>
+</div>
+
+<h2>Quick examples — curl & fetch</h2>
+<div class="box">
+  <p><strong>curl — create account</strong></p>
+  <pre>curl -X POST http://localhost:8080/account \
+  -H "Content-Type: application/json" \
+  -d '{"accountId":"test1@example.com"}'</pre>
+
+  <p><strong>curl — register car</strong></p>
+  <pre>curl -X POST http://localhost:8080/register \
+  -H "Content-Type: application/json" \
+  -H "Authorization: test1@example.com" \
+  -d '{"registrationCode":"ABC123","validUntil":"2025-12-31"}'</pre>
+
+  <p><strong>curl — check registration</strong></p>
+  <pre>curl http://localhost:8080/registration/ABC123</pre>
+
+  <hr>
+
+  <p><strong>fetch() example — create account (from Thymeleaf page JS)</strong></p>
+  <pre><code>const res = await fetch('/account',{
+  method: 'POST',
+  headers: {'Content-Type':'application/json'},
+  body: JSON.stringify({accountId: 'test1@example.com'})
+});
+const data = await res.json();
+// show data.password / data.description in UI
+</code></pre>
+
+  <p><strong>fetch() example — register car</strong></p>
+  <pre><code>const res = await fetch('/register',{
+  method: 'POST',
+  headers: {
+    'Content-Type':'application/json',
+    'Authorization': 'test1@example.com'
+  },
+  body: JSON.stringify({registrationCode: 'ABC123', validUntil: '2025-12-31'})
+});
+const data = await res.json();
+// check data.success and render result
+</code></pre>
+
+  <p><strong>fetch() example — check registration</strong></p>
+  <pre><code>const res = await fetch('/registration/' + encodeURIComponent(code));
+if (res.status === 404) {
+  // not found
+} else {
+  const data = await res.json();
+  if (data.valid) { /* show validUntil */ } else { /* show expired message */ }
+}
+</code></pre>
+</div>
+
+<h2>Project structure</h2>
+<div class="box">
+  <ul>
+    <li><code>src/main/java/com/example/demo/controller/MvcController.java</code> — serves template routes (/, /account, /register, /help)</li>
+    <li><code>src/main/resources/templates/</code> — Thymeleaf templates (index.html, account.html, register.html, help.html)</li>
+    <li><code>src/main/java/com/example/demo/controller/AccountController.java</code> — REST endpoint for account creation</li>
+    <li><code>src/main/java/com/example/demo/controller/RegistrationController.java</code> — REST endpoints for register/check</li>
+  </ul>
+</div>
+
+<h2>Debugging tips</h2>
+<div class="box">
+  <ul>
+    <li>H2 console: <code>/h2-console</code> (JDBC: <code>jdbc:h2:mem:demo</code>)</li>
+    <li>Use browser DevTools Network tab to inspect request headers and JSON payload (check Authorization header and exact registrationCode string)</li>
+    <li>If check returns unexpected result, verify that the registration record was saved and that <code>registrationCode</code> is exactly the same (case / whitespace)</li>
+  </ul>
+</div>
+
+</body>
+</html>
+

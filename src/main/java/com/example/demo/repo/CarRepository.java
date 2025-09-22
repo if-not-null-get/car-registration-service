@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface CarRepository extends JpaRepository<Car, Long> {
     Optional<Car> findByRegistrationCode(String registrationCode);
     boolean existsByRegistrationCode(String registrationCode);
+    long countByAccount_AccountId(String accountId);
 }
